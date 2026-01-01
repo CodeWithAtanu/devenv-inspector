@@ -8,8 +8,10 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import '../data/tool_fix_guides.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
-//import '../screens/dashboard_screen.dart';
-//import '../screens/settings_screen.dart';
+import '../services/update_service.dart';
+import '../services/app_version.dart';
+import '../services/version_compare.dart';
+import '../widgets/update_dialog.dart';
 
 class HomeScreen extends StatefulWidget {
   @override
@@ -26,6 +28,30 @@ class _HomeScreenState extends State<HomeScreen> {
   ToolStatus? selectedTool;
   String? aiExplanation;
   bool aiLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      checkUpdate(context);
+    });
+  }
+
+  Future<void> checkUpdate(BuildContext context) async {
+    final current = await AppVersion.getCurrentVersion();
+    final update = await UpdateService.checkForUpdate();
+
+    if (update == null) return;
+
+    if (isNewerVersion(current, update.version)) {
+      showDialog(
+        context: context,
+        barrierDismissible: !update.mandatory,
+        builder: (_) => UpdateDialog(updateInfo: update),
+      );
+    }
+  }
   int get installedCount =>
       results.where((t) => t.isInstalled).length;
 
